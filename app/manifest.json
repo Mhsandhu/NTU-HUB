@@ -1,0 +1,17 @@
+{
+  "name": "NTU Student Hub",
+  "short_name": "NTU Hub",
+  "description": "A student-first digital home for NTU academic tools and resources.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

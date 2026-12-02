@@ -1,0 +1,127 @@
+{
+  "department": "bscs",
+  "departmentLabel": "BS Computer Science",
+  "batch": "2023-27",
+  "batchLabel": "Batch 2023–27",
+  "totalCreditHours": 133,
+  "semesters": [
+    {
+      "number": 1,
+      "courses": [
+        { "code": "PHC-1003", "title": "Physics for Computing", "creditHours": 2 },
+        { "code": "PHC-1003L", "title": "Physics for Computing — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-1075", "title": "Programming Fundamentals (PF)", "creditHours": 3 },
+        { "code": "COC-1075L", "title": "Programming Fundamentals — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "ENG-1091", "title": "Functional English (FE)", "creditHours": 3 },
+        { "code": "CS-1075", "title": "Introduction to ICT", "creditHours": 2 },
+        { "code": "CS-1075L", "title": "Introduction to ICT — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-1070", "title": "Discrete Structures", "creditHours": 3 },
+        { "code": "QT-1001", "title": "Translation of Al-Quran-I", "creditHours": 0, "category": "non-credit" },
+        { "code": "MA-0000", "title": "Math Foundation-1", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 2,
+      "courses": [
+        { "code": "STAT-2003", "title": "Probability and Statistics", "creditHours": 3 },
+        { "code": "MGT-1082", "title": "Fundamentals of Management", "creditHours": 2 },
+        { "code": "COC-1076", "title": "Database Systems", "creditHours": 3 },
+        { "code": "COC-1076L", "title": "Database Systems — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-1074", "title": "Digital Logic Design (DLD)", "creditHours": 2 },
+        { "code": "COC-1074L", "title": "Digital Logic Design — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-1077", "title": "Object Oriented Programming (OOP)", "creditHours": 3 },
+        { "code": "COC-1077L", "title": "Object Oriented Programming — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "HU-1091", "title": "Islamic Studies", "creditHours": 2 },
+        { "code": "QT-1002", "title": "Translation of Al-Quran-II", "creditHours": 0, "category": "non-credit" },
+        { "code": "MA-0001", "title": "Math Foundation-2", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 3,
+      "courses": [
+        { "code": "MA-1005", "title": "Linear Algebra", "creditHours": 3 },
+        { "code": "CSC-2076", "title": "Theory of Automata and Formal Languages (TA)", "creditHours": 3 },
+        { "code": "COC-2079", "title": "Introduction to Artificial Intelligence", "creditHours": 2 },
+        { "code": "COC-2079L", "title": "Introduction to Artificial Intelligence — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-2078", "title": "Information Security", "creditHours": 2 },
+        { "code": "COC-2078L", "title": "Information Security — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "CSC-2078", "title": "HCI & Computer Graphics", "creditHours": 2 },
+        { "code": "CSC-2078L", "title": "HCI & Computer Graphics — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "ENG-1092", "title": "Expository Writing (EW)", "creditHours": 3 },
+        { "code": "QT-2002", "title": "Translation of Al-Quran-IV", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 4,
+      "courses": [
+        { "code": "MA-1001", "title": "Calculus and Analytic Geometry (CAG)", "creditHours": 3 },
+        { "code": "COC-2073", "title": "Data Structures (DS)", "creditHours": 3 },
+        { "code": "COC-2073L", "title": "Data Structures — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-2077", "title": "Data Communication and Networks", "creditHours": 2 },
+        { "code": "COC-2077L", "title": "Data Communication and Networks — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-2080", "title": "Computer Organization & Assembly Language (COAL)", "creditHours": 2 },
+        { "code": "COC-2080L", "title": "Computer Organization & Assembly Language — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-2072", "title": "Software Engineering Fundamentals", "creditHours": 3 },
+        { "code": "QT-2001", "title": "Translation of Al-Quran-III", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 5,
+      "courses": [
+        { "code": "MA-2XXX", "title": "Multivariable Calculus", "creditHours": 3 },
+        { "code": "CSC-3078", "title": "Computer Architecture", "creditHours": 2 },
+        { "code": "CSC-3078L", "title": "Computer Architecture — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "COC-3071", "title": "Operating Systems (OS)", "creditHours": 2 },
+        { "code": "COC-3071L", "title": "Operating Systems — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "CSC-3072", "title": "Design and Analysis of Algorithms", "creditHours": 3 },
+        { "code": "CSE-XXXX", "title": "CS Elective I", "creditHours": 3, "category": "elective" },
+        { "code": "CSE-XXXX", "title": "CS Elective II", "creditHours": 3, "category": "elective" },
+        { "code": "QT-3001", "title": "Translation of Al-Quran-V", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 6,
+      "courses": [
+        { "code": "CSC-3074", "title": "Compiler Construction", "creditHours": 2 },
+        { "code": "CSC-3074L", "title": "Compiler Construction — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "CSC-3075", "title": "Parallel and Distributed Computing", "creditHours": 2 },
+        { "code": "CSC-3075L", "title": "Parallel and Distributed Computing — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "CSE-XXXX", "title": "CS Elective III", "creditHours": 3, "category": "elective" },
+        { "code": "CSE-XXXX", "title": "CS Elective IV", "creditHours": 3, "category": "elective" },
+        { "code": "MGT-3XXX", "title": "Financial Accounting", "creditHours": 3 },
+        { "code": "TE-1113", "title": "Introduction to Textiles", "creditHours": 2 },
+        { "code": "QT-3002", "title": "Translation of Al-Quran-VI", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 7,
+      "courses": [
+        { "code": "COC-4070", "title": "BS Final Project-I (FYP-1)", "creditHours": 2 },
+        { "code": "CSC-4075", "title": "Advanced Database Systems", "creditHours": 2 },
+        { "code": "CSC-4075L", "title": "Advanced Database Systems — Lab", "creditHours": 1, "category": "lab" },
+        { "code": "CSE-XXXX", "title": "CS Elective V", "creditHours": 3, "category": "elective" },
+        { "code": "CSE-XXXX", "title": "CS Elective VI", "creditHours": 3, "category": "elective" },
+        { "code": "ENG-3091", "title": "Technical and Business Writing", "creditHours": 3 },
+        { "code": "MGT-4085", "title": "Entrepreneurship", "creditHours": 2 },
+        { "code": "HU-4091", "title": "Ideology and Constitution of Pakistan", "creditHours": 2 },
+        { "code": "QT-4001", "title": "Translation of Al-Quran-VII", "creditHours": 0, "category": "non-credit" }
+      ]
+    },
+    {
+      "number": 8,
+      "courses": [
+        { "code": "COC-4071", "title": "BS Final Project-II", "creditHours": 4 },
+        { "code": "CSE-XXXX", "title": "CS Elective VII", "creditHours": 3, "category": "elective" },
+        { "code": "HU-4092", "title": "Civics & Community Engagement", "creditHours": 2 },
+        { "code": "SS-4071", "title": "Professional Practices", "creditHours": 2 },
+        { "code": "QT-4002", "title": "Translation of Al-Quran-VIII", "creditHours": 0, "category": "non-credit" }
+      ]
+    }
+  ],
+  "internship": {
+    "title": "Industrial Internship",
+    "description": "Four weeks during summer holidays after the second year.",
+    "creditHours": 1
+  },
+  "source": "https://ntu.edu.pk/kc/uploaded_images/academics/dcs/Web_SOS/BSCS/SOS_BSCS_23.pdf"
+}

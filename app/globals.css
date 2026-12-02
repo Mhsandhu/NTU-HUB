@@ -1,0 +1,287 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: #faf8f6;
+  --surface: #ffffff;
+  --foreground: #242326;
+  --muted: #706d70;
+  --border: #e8e3e1;
+  --accent: #a51c30;
+  --accent-strong: #851829;
+  --accent-soft: #f8ecee;
+  --gold: #c7a45b;
+}
+
+@theme {
+  --color-hub-chrome: #82172b;
+  --color-blue-50: #fbf1f2;
+  --color-blue-100: #f8e4e6;
+  --color-blue-200: #efcbd0;
+  --color-blue-300: #e3a8b1;
+  --color-blue-400: #d37a8a;
+  --color-blue-500: #be4b62;
+  --color-blue-600: #a51c30;
+  --color-blue-700: #8f182a;
+  --color-blue-800: #761626;
+  --color-blue-900: #5e1421;
+  --color-blue-950: #390b14;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  background:
+    radial-gradient(850px 460px at 0% 0%, rgb(165 28 48 / 5%), transparent 62%),
+    radial-gradient(720px 440px at 100% 7%, rgb(199 164 91 / 6%), transparent 58%),
+    #faf8f6;
+  color: var(--foreground);
+}
+
+.app-shell {
+  background:
+    radial-gradient(850px 460px at 0% 0%, rgb(165 28 48 / 5%), transparent 62%),
+    radial-gradient(720px 440px at 100% 7%, rgb(199 164 91 / 6%), transparent 58%),
+    #faf8f6;
+}
+
+.landing-grid {
+  background-image:
+    linear-gradient(rgb(120 58 66 / 3.5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(120 58 66 / 3.5%) 1px, transparent 1px);
+  background-position: center top;
+  background-size: 58px 58px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 4%, transparent 76%);
+}
+
+.landing-glow {
+  filter: blur(100px);
+}
+
+.landing-glow-rose {
+  background: rgb(221 169 178 / 39%);
+}
+
+.landing-glow-gold {
+  background: rgb(222 197 143 / 32%);
+}
+
+.landing-orbit {
+  border: 1px solid rgb(165 28 48 / 8%);
+}
+
+.portal-hero {
+  isolation: isolate;
+  border-color: #751326;
+  background: var(--color-hub-chrome);
+  box-shadow: 0 12px 36px rgb(68 24 43 / 16%);
+}
+
+.landing-orbit-one {
+  transform: rotate(-4deg);
+  animation: orbit-drift 18s ease-in-out infinite;
+}
+
+.landing-orbit-two {
+  border-color: rgb(199 164 91 / 12%);
+  transform: rotate(3deg);
+  animation: orbit-drift 22s ease-in-out infinite reverse;
+}
+
+.landing-float {
+  animation: gentle-float 8s ease-in-out infinite;
+}
+
+.module-card-glow {
+  filter: blur(36px);
+  opacity: 0.62;
+  transition: opacity 250ms ease, transform 450ms ease;
+}
+
+.module-card:hover .module-card-glow {
+  opacity: 0.9;
+  transform: scale(1.12);
+}
+
+.module-watermark {
+  opacity: 0.09;
+  transition: opacity 250ms ease, transform 450ms ease;
+}
+
+.module-card:hover .module-watermark {
+  opacity: 0.14;
+  transform: rotate(-6deg) scale(1.04);
+}
+
+.module-card-rose {
+  color: #8f182a;
+}
+
+.module-card-rose .module-card-glow {
+  background: #e4b7bf;
+}
+
+.module-card-gold {
+  color: #80652e;
+}
+
+.module-card-gold .module-card-glow {
+  background: #e6d6ad;
+}
+
+.module-card-teal {
+  color: #316a6a;
+}
+
+.module-card-teal .module-card-glow {
+  background: #b6d5d1;
+}
+
+.module-card-ink {
+  color: #5f5057;
+}
+
+.module-card-ink .module-card-glow {
+  background: #d7c9cd;
+}
+
+.animate-rise-in {
+  animation: rise-in 720ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes orbit-drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+::selection {
+  background: #f0d7dc;
+  color: #5e1421;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared surfaces for the student and admin workspaces. */
+:root {
+  --hub-paper: #f7f3ee;
+  --hub-line: #e6ddd5;
+  --hub-card-shadow: 0 2px 4px rgb(55 30 30 / 4%), 0 10px 28px rgb(55 30 30 / 4%);
+}
+
+.app-shell {
+  background: radial-gradient(850px 360px at 100% 0, #f1e8e2, transparent 68%), var(--hub-paper);
+}
+
+.portal-header {
+  border-top-color: #ba9c67;
+  box-shadow: 0 2px 12px rgb(65 26 42 / 13%);
+}
+
+.portal-hero h1 { letter-spacing: -.045em; }
+.semester-hero { position: relative; overflow: hidden; }
+.semester-hero::after {
+  position: absolute;
+  inset: 0 0 0 52%;
+  content: "";
+  pointer-events: none;
+  background: repeating-radial-gradient(ellipse at 100% 0, transparent 0 20px, rgb(251 221 171 / 13%) 21px 22px);
+  mask-image: linear-gradient(to right, transparent, black);
+}
+
+.hub-panel {
+  border: 1px solid var(--hub-line);
+  background: #fffdfa;
+  box-shadow: var(--hub-card-shadow);
+}
+
+.hub-course-card { background-color: #fffdfa; }
+.admin-workspace-header { border-inline-start: 4px solid #9b5265; }
+.review-target { scroll-margin-top: 6rem; }
+.review-target:target { outline: 2px solid #b16a20; outline-offset: 3px; }
+.review-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  border: 1px solid #ead2aa;
+  border-radius: .55rem;
+  background: #fffdfa;
+  padding: .25rem .65rem;
+  font-size: .75rem;
+  font-weight: 600;
+}
+.review-link:hover { background: #f8e9cd; }
+
+.hub-landing-cta {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: .6rem;
+  border-radius: .65rem;
+  background: #64253d;
+  padding: .5rem 1rem;
+  color: white;
+  font-size: .875rem;
+  font-weight: 600;
+  transition: background .18s;
+}
+.hub-landing-cta:hover { background: #482036; }
+
+
