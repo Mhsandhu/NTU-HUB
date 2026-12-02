@@ -6,7 +6,7 @@ create table if not exists public.resource_likes (
   primary key (resource_id, user_id)
 );
 
-create table if not exists public.resource_comments (
+create table if nt exists public.resource_comments (
   id bigint generated always as identity primary key,
   resource_id uuid not null references public.resources(id) on delete cascade,
   author_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
