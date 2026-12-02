@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarClock, Check, ClipboardList, Pencil, Plus, Trash2 } from "lucide-react";
+import { DeadlinePushControl } from "@/components/deadline-push-control";
+import { useStudentDeadlines } from "@/lib/use-student-deadlines";
 import type { Course } from "@/types/studyPlan";
 import {
   campusTime, campusToday, classesForDay, deadlineKinds, emptyPlanner, entriesForSemester, findClassConflict, formatDeadlineDate, nextScheduledClass,
@@ -26,11 +28,12 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
     catch { return { planner: emptyPlanner, error: "Saved planner data could not be read. Changes will only be kept for this visit." }; }
   });
   const [planner, setPlanner] = useState(initial.planner);
+  const accountDeadlines = useStudentDeadlines(account, initial.planner.deadlines);
   const [storageError, setStorageError] = useState(initial.error);
   const [clock, setClock] = useState(() => ({ today: campusToday(), time: campusTime() }));
   const { today } = clock;
   const [selectedDay, setSelectedDay] = useState<Weekday>();
-  const [editing, setEditing] = useState<{ semesterKey?: string; editor: Editor }>();
+  const [editing, setEditing] = useState<{ semesterKey?: string; editor: Editor; id: string }>();
   const editor = editing?.semesterKey === semesterKey ? editing?.editor : undefined;
   const [formError, setFormError] = useState("");
   const [conflict, setConflict] = useState<ClassEntry>();
@@ -52,7 +55,7 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
   const day = selectedDay ?? today.day;
   const semesterClasses = entriesForSemester(planner.classes, semesterKey);
   const dailyClasses = classesForDay(semesterClasses, day);
-  const semesterDeadlines = entriesForSemester(planner.deadlines, semesterKey)
+  const semesterDeadlines = entriesForSemester(accountDeadlines.deadlines, semesterKey)
     .sort((a,b) => a.date.localeCompare(b.date));
   const deadlines = semesterDeadlines.filter(item => item.done === showCompleted);
   const nextDeadline = semesterDeadlines.find(item => !item.done);
@@ -72,16 +75,16 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
   function open(next?: Editor) {
     setFormError("");
     setConflict(undefined);
-    setEditing(next ? { semesterKey, editor: next } : undefined);
+    setEditing(next ? { semesterKey, editor: next, id: next.entry?.id ?? crypto.randomUUID() } : undefined);
     if (next) setNotice("");
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editor) return;
+    if (!editor || !editing) return;
     const values = new FormData(event.currentTarget);
     const title = String(values.get("title") ?? "").trim();
-    const id = editor.entry?.id ?? crypto.randomUUID();
+    const { id } = editing;
     if (!title) {
       setFormError("Enter a title.");
       return;
@@ -108,14 +111,25 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
       setSelectedDay(classDay);
       setNotice(`${title} saved for ${classDay}.`);
     } else {
-      save({ ...planner, deadlines: saveEntry(planner.deadlines, {
+      const entry: Deadline = {
         id, title, kind: values.get("kind") as DeadlineKind, date: String(values.get("date")), done: editor.entry?.done ?? false,
         semesterKey: editor.entry ? editor.entry.semesterKey : semesterKey,
-      }) });
+        reminders: values.has("reminders"),
+      };
+      if (!await accountDeadlines.change(id, entry, !editor.entry)) {
+        setFormError("Could not save this deadline. Your changes are still in the form.");
+        return;
+      }
       setShowCompleted(editor.entry?.done ?? false);
       setNotice(`${title} deadline saved.`);
     }
     open();
+  }
+
+  async function toggleDeadline(entry: Deadline) {
+    if (await accountDeadlines.change(entry.id, { ...entry, done: !entry.done })) {
+      setNotice(entry.done ? `${entry.title} reopened.` : `${entry.title} marked complete.`);
+    }
   }
 
   return (
@@ -145,10 +159,8 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
             {nextDeadline ? <>
               <p className="mt-1 break-words text-lg font-semibold text-slate-900">{nextDeadline.title}</p>
               <p className="mt-1 text-sm text-slate-600">{nextDeadline.kind} · {nextDeadline.date === today.date ? "Due today" : formatDeadlineDate(nextDeadline.date)}</p>
-              <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-blue-700 hover:underline" onClick={() => {
-                save({ ...planner, deadlines: saveEntry(planner.deadlines, { ...nextDeadline, done: true }) });
-                setNotice(`${nextDeadline.title} marked complete.`);
-              }}><Check size={15} /> Mark done</button>
+              <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-blue-700 hover:underline disabled:opacity-50"
+                disabled={!accountDeadlines.loaded || accountDeadlines.busy} onClick={() => void toggleDeadline(nextDeadline)}><Check size={15} /> Mark done</button>
             </> : <p className="mt-1 text-sm text-slate-600">No open deadlines.</p>}
           </div>
         </section>
@@ -156,17 +168,18 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Personal planner</h2>
-          <p className="mt-1 text-sm text-slate-600">{semesterLabel && `${semesterLabel} · `}Saved in this browser. Times follow Pakistan time.</p>
+          <p className="mt-1 text-sm text-slate-600">{semesterLabel && `${semesterLabel} · `}Deadlines sync to your account. Classes stay in this browser.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={secondary} onClick={() => open({ type: "class" })}><Plus size={16} /> Add class</button>
-          <button type="button" className={primary} onClick={() => open({ type: "deadline" })}><Plus size={16} /> Add deadline</button>
+          <button type="button" disabled={!accountDeadlines.loaded || accountDeadlines.busy}
+            className={primary + " disabled:opacity-50"} onClick={() => open({ type: "deadline" })}><Plus size={16} /> Add deadline</button>
         </div>
       </div>
       {storageError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{storageError}</p>}
       {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
       {editor && (
-        <form ref={formRef} key={editor.type + (editor.entry?.id ?? "")} onSubmit={submit}
+        <form ref={formRef} key={editor.type + (editor.entry?.id ?? "")} onSubmit={event => void submit(event)}
           onChange={() => { setFormError(""); setConflict(undefined); }}
           className="scroll-mt-24 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h3 className="font-semibold">{editor.entry ? "Edit" : "Add"} {editor.type}</h3>
@@ -200,13 +213,18 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
               </label>
             </>}
           </div>
+          {editor.type === "deadline" && <label className="flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="reminders" className="mt-1 accent-[#8f182a]" defaultChecked={editor.entry?.reminders ?? !editor.entry} />
+            <span>Send an email and notify enabled devices on the due date.</span>
+          </label>}
           {formError && <p role="alert" className="text-sm text-rose-700">{formError}</p>}
           {conflict && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             This overlaps with <strong>{conflict.title}</strong> ({conflict.start} to {conflict.end}). Adjust the times or save anyway.
           </p>}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" value={conflict ? "allow-overlap" : undefined} className={primary}>
-              {conflict ? "Save anyway" : `Save ${editor.type}`}
+            <button type="submit" value={conflict ? "allow-overlap" : undefined}
+              disabled={editor.type === "deadline" && accountDeadlines.busy} className={primary + " disabled:opacity-50"}>
+              {editor.type === "deadline" && accountDeadlines.busy ? "Saving…" : conflict ? "Save anyway" : `Save ${editor.type}`}
             </button>
             <button type="button" className={secondary} onClick={() => open()}>Cancel</button>
           </div>
@@ -236,8 +254,14 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
             </li>)}
           </ul> : <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No classes added for {day}.</p>}
         </section>
-        <section className="hub-panel min-w-0 space-y-4 rounded-2xl p-5">
+        <section id="deadlines" className="hub-panel min-w-0 scroll-mt-24 space-y-4 rounded-2xl p-5">
           <h3 className="flex items-center gap-2 font-semibold"><ClipboardList size={19} className="text-[#8f182a]" /> Deadlines</h3>
+          <DeadlinePushControl />
+          {accountDeadlines.error && <div role="alert" className="flex flex-wrap gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            {accountDeadlines.error}
+            {!accountDeadlines.loaded && <button type="button" className="font-semibold underline" onClick={accountDeadlines.retry}>Retry</button>}
+          </div>}
+          {!accountDeadlines.loaded && !accountDeadlines.error && <p role="status" className="text-sm text-slate-600">Loading account deadlines…</p>}
           <div className="flex gap-2" aria-label="Deadline status" role="group">
             <button type="button" className={showCompleted ? secondary : primary} aria-pressed={!showCompleted} onClick={() => setShowCompleted(false)}>To do</button>
             <button type="button" className={showCompleted ? primary : secondary} aria-pressed={showCompleted} onClick={() => setShowCompleted(true)}>Completed</button>
@@ -250,13 +274,16 @@ export function PersonalPlanner({ account, courses, semesterKey, semesterLabel }
                   {!entry.done && entry.date < today.date && <strong className="ml-2 text-rose-700">Overdue</strong>}
                   {!entry.done && entry.date === today.date && <strong className="ml-2 text-amber-800">Due today</strong>}
                 </p>
+                {entry.reminders && !entry.done && entry.date >= today.date && <p className="text-xs text-slate-500">Due-date reminders on</p>}
                 {semesterKey && !entry.semesterKey && <p className="text-xs text-slate-500">Shared across semesters</p>}
               </div>
-              <EntryActions title={entry.title} onEdit={() => open({type:"deadline", entry})} onDelete={() => save({...planner, deadlines:planner.deadlines.filter(item => item.id !== entry.id)})}>
-                <button type="button" className={secondary} onClick={() => save({...planner, deadlines:saveEntry(planner.deadlines, {...entry, done:!entry.done})})}><Check size={15} /> {entry.done ? "Reopen" : "Mark done"}</button>
-              </EntryActions>
+              {accountDeadlines.loaded && <EntryActions title={entry.title} disabled={accountDeadlines.busy}
+                onEdit={() => open({ type: "deadline", entry })}
+                onDelete={() => void accountDeadlines.change(entry.id)}>
+                <button type="button" disabled={accountDeadlines.busy} className={secondary + " disabled:opacity-50"} onClick={() => void toggleDeadline(entry)}><Check size={15} /> {entry.done ? "Reopen" : "Mark done"}</button>
+              </EntryActions>}
             </li>)}
-          </ul> : <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{showCompleted ? "No completed deadlines yet." : "No deadlines to do."}</p>}
+          </ul> : accountDeadlines.loaded && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{showCompleted ? "No completed deadlines yet." : "No deadlines to do."}</p>}
         </section>
       </div>
     </section>
@@ -301,12 +328,12 @@ function ClassTitleField({ courses, initialTitle }: { courses: Course[]; initial
   );
 }
 
-function EntryActions({ title, onEdit, onDelete, children }: {
-  title: string; onEdit: () => void; onDelete: () => void; children?: React.ReactNode;
+function EntryActions({ title, onEdit, onDelete, children, disabled }: {
+  title: string; onEdit: () => void; onDelete: () => void; children?: React.ReactNode; disabled?: boolean;
 }) {
   return <div className="flex flex-wrap items-center gap-1">
     {children}
-    <button type="button" className={secondary} aria-label={`Edit ${title}`} onClick={onEdit}><Pencil size={15} /></button>
-    <button type="button" className={secondary} aria-label={`Delete ${title}`} onClick={() => { if (window.confirm(`Delete "${title}"?`)) onDelete(); }}><Trash2 size={15} /></button>
+    <button type="button" disabled={disabled} className={secondary + " disabled:opacity-50"} aria-label={`Edit ${title}`} onClick={onEdit}><Pencil size={15} /></button>
+    <button type="button" disabled={disabled} className={secondary + " disabled:opacity-50"} aria-label={`Delete ${title}`} onClick={() => { if (window.confirm(`Delete "${title}"?`)) onDelete(); }}><Trash2 size={15} /></button>
   </div>;
 }

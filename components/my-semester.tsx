@@ -4,11 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, ChevronDown, FileText, GraduationCap } from "lucide-react";
 import { PersonalPlanner } from "@/components/personal-planner";
+import { OfficialTimetable } from "@/components/official-timetable";
 import { getCourseLinks } from "@/lib/course-links";
 import { getSemesterCreditHours } from "@/lib/studyPlans";
 import { useStudyPlanCatalog } from "@/lib/use-study-plan-catalog";
 import { useStudentAccount } from "@/lib/use-student-account";
 import { supabase } from "@/lib/supabase";
+import { programKey, type Timetable } from "@/lib/timetables";
 
 const selectionKey = "ntu-study-selection";
 const field = "mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900";
@@ -44,13 +46,19 @@ function SemesterDashboard({ account }: { account: string }) {
     catch { return new URLSearchParams(); }
   });
   const [storageWarning, setStorageWarning] = useState("");
-  const department = departments.find(item => item.id === selection.get("department"))?.id ?? plans[0]?.department ?? departments[0]?.id ?? "";
+  const official = selection.get("source") === "timetable";
+  const department = official
+    ? selection.get("department") ?? ""
+    : departments.find(item => item.id === selection.get("department"))?.id ?? plans[0]?.department ?? departments[0]?.id ?? "";
   const batches = plans.filter(plan => plan.department === department);
-  const plan = batches.find(item => item.batch === selection.get("batch")) ?? batches[0];
-  const semester = plan?.semesters.find(item => String(item.number) === selection.get("semester")) ?? plan?.semesters[0];
+  const plan = batches.find(item => item.batch === selection.get("batch") ||
+    (official && (item.batch.match(/20\d{2}/)?.[0] ?? item.batchLabel.match(/20\d{2}/)?.[0]) === selection.get("batch"))) ??
+    (official ? undefined : batches[0]);
+  const semester = plan?.semesters.find(item => String(item.number) === selection.get("semester")) ?? (official ? undefined : plan?.semesters[0]);
 
-  function select(department: string, batch: string, semester: string) {
+  function select(department: string, batch: string, semester: string, fromTimetable = false) {
     const params = new URLSearchParams({ department, batch, semester });
+    if (fromTimetable) params.set("source", "timetable");
     setSelection(params);
     try {
       localStorage.setItem(accountSelectionKey, params.toString());
@@ -58,29 +66,35 @@ function SemesterDashboard({ account }: { account: string }) {
     } catch { setStorageWarning("This browser could not remember your semester selection."); }
   }
 
+  function selectTimetable(row: Timetable) {
+    const match = departments.find(item => [programKey(item.id), programKey(item.label)].includes(row.program));
+    select(match?.id ?? row.program, row.batch, String(row.semester), true);
+  }
+
   return (
     <>
+      <OfficialTimetable account={account} onSelect={selectTimetable} />
       <details className="hub-panel rounded-2xl p-4 sm:px-5">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm [&::-webkit-details-marker]:hidden">
           <span className="font-semibold text-slate-900">{plan ? `${plan.departmentLabel} · ${plan.batchLabel}${semester ? ` · Semester ${semester.number}` : ""}` : isLoading ? "Loading your semester..." : "Choose your semester"}</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-blue-700">Change semester <ChevronDown size={16} /></span>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-blue-700">Study plan settings <ChevronDown size={16} /></span>
         </summary>
         <section aria-label="Current semester" className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
         <label className="text-sm font-semibold">Department
-          <select className={field} value={department} disabled={!departments.length} onChange={event => select(event.target.value, "", "")}>
-            {!departments.length && <option value="">No departments</option>}
+          <select className={field} value={departments.some(item => item.id === department) ? department : ""} disabled={!departments.length} onChange={event => select(event.target.value, "", "")}>
+            {!departments.some(item => item.id === department) && <option value="">{departments.length ? "Choose department" : "No departments"}</option>}
             {departments.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
         <label className="text-sm font-semibold">Batch
           <select className={field} value={plan?.batch ?? ""} disabled={!batches.length} onChange={event => select(department, event.target.value, "")}>
-            {!batches.length && <option value="">No published batches</option>}
+            {!plan && <option value="">{batches.length ? "Choose batch" : "No published batches"}</option>}
             {batches.map(item => <option key={item.batch} value={item.batch}>{item.batchLabel}</option>)}
           </select>
         </label>
         <label className="text-sm font-semibold">Current semester
-          <select className={field} value={semester?.number ?? ""} disabled={!semester} onChange={event => select(department, plan?.batch ?? "", event.target.value)}>
-            {!semester && <option value="">No semesters</option>}
+          <select className={field} value={semester?.number ?? ""} disabled={!plan?.semesters.length} onChange={event => select(department, plan?.batch ?? "", event.target.value)}>
+            {!semester && <option value="">{plan?.semesters.length ? "Choose semester" : "No semesters"}</option>}
             {plan?.semesters.map(item => <option key={item.number} value={item.number}>Semester {item.number}</option>)}
           </select>
         </label>

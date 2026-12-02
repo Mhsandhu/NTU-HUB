@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { Heart, MessageCircle } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useReducer, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -17,10 +17,17 @@ function interactionError(code?: string) {
 
 export function useResourceLikes(ids: string[], account: string | null | undefined) {
   const key = ids.join(",");
-  const [snapshot, setSnapshot] = useState<{ key: string; account: string | null; likes: Record<string, ResourceLike>; error: string }>();
+  const [attempt, retry] = useReducer((current: number) => current + 1, 0);
+  const [snapshot, setSnapshot] = useState<{
+    key: string;
+    account: string | null | undefined;
+    attempt: number;
+    likes: Record<string, ResourceLike>;
+    error: string;
+  }>();
 
   useEffect(() => {
-    if (!key || !supabase) return;
+    if (!key || account === undefined || !supabase) return;
     const client = supabase;
     let active = true;
     void (async () => {
@@ -29,18 +36,21 @@ export function useResourceLikes(ids: string[], account: string | null | undefin
         if (!active) return;
         const entries: ResourceLike[] = Array.isArray(data) ? data : [];
         setSnapshot({
-          key, account: account ?? null,
+          key, account, attempt,
           likes: Object.fromEntries(entries.map(like => [like.resource_id, like])),
           error: error ? interactionError(error.code) : "",
         });
       } catch {
-        if (active) setSnapshot({ key, account: account ?? null, likes: {}, error: interactionError() });
+        if (active) setSnapshot({ key, account, attempt, likes: {}, error: interactionError() });
       }
     })();
     return () => { active = false; };
-  }, [key, account]);
+  }, [key, account, attempt]);
 
-  return snapshot?.key === key && snapshot.account === (account ?? null) ? snapshot : undefined;
+  const current = snapshot?.key === key && snapshot.account === account && snapshot.attempt === attempt
+    ? snapshot
+    : undefined;
+  return { likes: current?.likes, error: current?.error, retry };
 }
 
 export function ResourceLikeButton({

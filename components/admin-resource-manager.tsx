@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  CalendarDays,
   Check,
   FileArchive,
   FileImage,
@@ -20,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminResourceReports } from "@/components/admin-resource-reports";
 import { AdminAccessManager } from "@/components/admin-access-manager";
 import { AdminStudyPlanManager } from "@/components/admin-study-plan-manager";
+import { AdminTimetableManager } from "@/components/admin-timetable-manager";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { ResourcePreviewModal } from "@/components/resource-preview-modal";
 import { ResourceUploadModal } from "@/components/resource-upload-modal";
@@ -96,7 +98,7 @@ export function AdminResourceManager({
   const [notice, setNotice] = useState("");
   const [previewResource, setPreviewResource] = useState<Resource | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [adminSection, setAdminSection] = useState<"submissions" | "plans" | "access">(
+  const [adminSection, setAdminSection] = useState<"submissions" | "plans" | "access" | "timetables">(
     "submissions",
   );
 
@@ -493,6 +495,18 @@ export function AdminResourceManager({
         >
           <BookOpen size={16} /> Departments & study plans
         </button>
+        <button
+          type="button"
+          aria-pressed={adminSection === "timetables"}
+          onClick={() => setAdminSection("timetables")}
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
+            adminSection === "timetables"
+              ? "bg-blue-700 text-white shadow-sm"
+              : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          <CalendarDays size={16} /> Timetables
+        </button>
         {isOwner && (
           <button
             type="button"
@@ -513,6 +527,8 @@ export function AdminResourceManager({
         <AdminAccessManager />
       ) : adminSection === "plans" ? (
         <AdminStudyPlanManager />
+      ) : adminSection === "timetables" ? (
+        <AdminTimetableManager />
       ) : (
         <>
       <AdminResourceReports />

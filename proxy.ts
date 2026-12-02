@@ -31,6 +31,8 @@ export async function proxy(request: NextRequest) {
     pathname === "/" ||
     pathname === "/quick-links" ||
     pathname === "/auth/callback" ||
+    pathname === "/deadline-notifications.js" ||
+    pathname === "/api/cron/deadline-reminders" ||
     pathname === "/manifest.json";
 
   if (isPublicRoute || (isSignInRoute && (!supabaseUrl || !supabaseAnonKey))) {

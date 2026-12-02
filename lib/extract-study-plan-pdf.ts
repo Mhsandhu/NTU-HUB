@@ -1,23 +1,11 @@
 import { getPageLines } from "@/lib/pdf-table-layout";
 import { parseStudyPlanPdfText } from "@/lib/study-plan-pdf-parser";
+import { openLocalPdf } from "@/lib/open-local-pdf";
 
-const MAX_PDF_SIZE_BYTES = 20 * 1024 * 1024;
 const MAX_PDF_PAGES = 100;
 
 export async function extractStudyPlanPdf(file: File) {
-  if (!file.name.toLowerCase().endsWith(".pdf")) {
-    throw new Error("Choose a PDF file.");
-  }
-  if (file.size > MAX_PDF_SIZE_BYTES) {
-    throw new Error("The PDF must be smaller than 20 MB.");
-  }
-
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-
-  const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-  });
+  const loadingTask = await openLocalPdf(file);
 
   try {
     const document = await loadingTask.promise;

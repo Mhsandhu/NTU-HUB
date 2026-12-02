@@ -1,13 +1,21 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { useStudentAccount } from "@/lib/use-student-account";
 
 export function SemesterEntry() {
   const account = useStudentAccount();
+  const router = useRouter();
+  useEffect(() => {
+    const standalone = (navigator as Navigator & { standalone?: boolean }).standalone ||
+      window.matchMedia("(display-mode: standalone)").matches;
+    if (account && standalone) router.replace("/my-semester");
+  }, [account, router]);
+
   return account ? (
     <Link href="/my-semester" className="hub-landing-cta min-h-14">
       Open My Semester <ArrowUpRight size={17} aria-hidden="true" />

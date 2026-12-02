@@ -528,3 +528,228 @@ revoke all on function public.set_resource_like(uuid, boolean) from public, anon
 grant execute on function public.get_resource_likes(uuid[]) to authenticated;
 grant execute on function public.get_resource_likes(uuid[]) to anon;
 grant execute on function public.set_resource_like(uuid, boolean) to authenticated;
+
+-- Student deadline reminders
+begin;
+
+create table if not exists public.student_deadlines (
+  student_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id uuid not null default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 1 and 120),
+  kind text not null check (kind in ('Assignment', 'Quiz', 'Exam', 'Other')),
+  due_date date not null,
+  done boolean not null default false,
+  semester_key text check (char_length(semester_key) <= 160),
+  reminders boolean not null default true,
+  primary key (student_id, id)
+);
+
+create index if not exists student_deadlines_reminder_date_idx
+  on public.student_deadlines (due_date) where reminders and not done;
+
+create table if not exists public.deadline_push_devices (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references auth.users(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth_key text not null
+);
+
+create index if not exists deadline_push_devices_student_idx on public.deadline_push_devices (student_id);
+
+create table if not exists public.deadline_deliveries (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null,
+  deadline_id uuid not null,
+  due_date date not null,
+  destination text not null,
+  title text not null,
+  attempts integer not null default 0,
+  retry_at timestamptz not null default now(),
+  finished_at timestamptz,
+  foreign key (student_id, deadline_id) references public.student_deadlines(student_id, id) on delete cascade,
+  unique (student_id, deadline_id, due_date, destination)
+);
+
+create index if not exists deadline_deliveries_pending_idx
+  on public.deadline_deliveries (due_date, retry_at) where finished_at is null;
+
+alter table public.student_deadlines enable row level security;
+alter table public.deadline_push_devices enable row level security;
+alter table public.deadline_deliveries enable row level security;
+
+revoke all on public.student_deadlines, public.deadline_push_devices, public.deadline_deliveries from public, anon, authenticated;
+grant select, insert, update, delete on public.student_deadlines to authenticated;
+grant select, insert, update, delete on public.student_deadlines, public.deadline_push_devices, public.deadline_deliveries to service_role;
+
+drop policy if exists "Students manage their own deadlines" on public.student_deadlines;
+create policy "Students manage their own deadlines" on public.student_deadlines
+  for all to authenticated using (student_id = (select auth.uid())) with check (student_id = (select auth.uid()));
+
+create or replace function public.claim_deadline_deliveries(email_enabled boolean, push_enabled boolean)
+returns table (
+  delivery_id uuid, delivery_attempt integer, deadline_title text, deadline_date date,
+  recipient text, device_id uuid, endpoint text, p256dh text, auth_key text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  local_time timestamp := now() at time zone 'Asia/Karachi';
+begin
+  if local_time::time < time '09:00' then
+    return;
+  end if;
+
+  insert into public.deadline_deliveries (student_id, deadline_id, due_date, destination, title)
+  select deadline.student_id, deadline.id, deadline.due_date, target.destination, deadline.title
+  from public.student_deadlines as deadline
+  cross join lateral (
+    select 'email' as destination
+    where email_enabled and exists (
+      select 1 from auth.users as student where student.id = deadline.student_id
+        and student.email_confirmed_at is not null and student.email is not null
+    )
+    union all
+    select device.id::text from public.deadline_push_devices as device
+    where push_enabled and device.student_id = deadline.student_id
+  ) as target
+  where deadline.due_date = local_time::date and deadline.reminders and not deadline.done
+    and not exists (
+      select 1 from public.deadline_deliveries as delivery
+      where delivery.student_id = deadline.student_id and delivery.deadline_id = deadline.id
+        and delivery.due_date = deadline.due_date and delivery.destination = target.destination
+    )
+  limit 200
+  on conflict (student_id, deadline_id, due_date, destination) do nothing;
+
+  return query
+  with eligible as (
+    select delivery.id, student.email, device.id as device_id, device.endpoint, device.p256dh, device.auth_key
+    from public.deadline_deliveries as delivery
+    join public.student_deadlines as deadline on deadline.id = delivery.deadline_id
+      and deadline.student_id = delivery.student_id and deadline.due_date = delivery.due_date
+    join auth.users as student on student.id = delivery.student_id
+    left join public.deadline_push_devices as device on device.id::text = delivery.destination and device.student_id = delivery.student_id
+    where delivery.due_date = local_time::date and deadline.reminders and not deadline.done
+      and delivery.finished_at is null and delivery.attempts < 5 and delivery.retry_at <= now()
+      and ((delivery.destination = 'email' and email_enabled and student.email_confirmed_at is not null and student.email is not null)
+        or (device.id is not null and push_enabled))
+    order by delivery.retry_at, delivery.id
+    limit 40
+    for update of delivery skip locked
+  )
+  update public.deadline_deliveries as delivery
+  set attempts = delivery.attempts + 1, retry_at = now() + interval '10 minutes'
+  from eligible
+  where delivery.id = eligible.id
+  returning delivery.id, delivery.attempts, delivery.title, delivery.due_date,
+    case when eligible.device_id is null then eligible.email::text end,
+    eligible.device_id, eligible.endpoint, eligible.p256dh, eligible.auth_key;
+end;
+$$;
+
+revoke all on function public.claim_deadline_deliveries(boolean, boolean) from public, anon, authenticated;
+grant execute on function public.claim_deadline_deliveries(boolean, boolean) to service_role;
+
+commit;
+
+-- Official timetable images
+begin;
+
+create table if not exists public.official_timetables (
+  program text not null check (program ~ '^[a-z0-9]{2,40}$'),
+  batch text not null check (batch ~ '^20[0-9]{2}$'),
+  semester smallint not null check (semester between 1 and 8),
+  section text not null check (section ~ '^[A-Z0-9-]{1,12}$'),
+  label text not null check (char_length(btrim(label)) between 2 and 60),
+  image_path text not null unique check (image_path ~ '^[0-9a-f-]{36}/[0-9]+[.]webp$'),
+  source_name text not null check (char_length(source_name) between 1 and 255),
+  page_number smallint not null check (page_number between 1 and 100),
+  updated_at timestamptz not null default now(),
+  primary key (program, batch, semester, section)
+);
+
+alter table public.official_timetables enable row level security;
+revoke all on public.official_timetables from public, anon, authenticated;
+grant select, insert, update, delete on public.official_timetables to authenticated;
+
+drop policy if exists "Students can read published timetables" on public.official_timetables;
+create policy "Students can read published timetables" on public.official_timetables
+  for select to authenticated using (true);
+
+drop policy if exists "Admins manage published timetables" on public.official_timetables;
+create policy "Admins manage published timetables" on public.official_timetables
+  for all to authenticated using ((select public.is_hub_admin())) with check ((select public.is_hub_admin()));
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('official-timetables', 'official-timetables', false, 5242880, array['image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "Students read published timetable images" on storage.objects;
+create policy "Students read published timetable images" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'official-timetables' and (
+      (select public.is_hub_admin())
+      or exists (select 1 from public.official_timetables as timetable where timetable.image_path = name)
+    )
+  );
+
+drop policy if exists "Admins stage timetable images" on storage.objects;
+create policy "Admins stage timetable images" on storage.objects
+  for insert to authenticated with check (bucket_id = 'official-timetables' and (select public.is_hub_admin()));
+
+drop policy if exists "Admins delete unused timetable images" on storage.objects;
+create policy "Admins delete unused timetable images" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'official-timetables' and (select public.is_hub_admin())
+    and not exists (select 1 from public.official_timetables as timetable where timetable.image_path = name)
+  );
+
+create or replace function public.publish_official_timetables(pages jsonb)
+returns setof text
+language plpgsql
+set search_path = ''
+as $$
+declare
+  staged public.official_timetables;
+  old_path text;
+begin
+  if public.is_hub_admin() is not true then
+    raise exception 'Only admins can publish timetables.' using errcode = '42501';
+  end if;
+  if jsonb_typeof(pages) is distinct from 'array' then
+    raise exception 'Provide timetable pages.' using errcode = '22023';
+  end if;
+  if jsonb_array_length(pages) not between 1 and 100 then
+    raise exception 'Publish between 1 and 100 pages.' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(139763, 1);
+  for staged in select * from jsonb_populate_recordset(null::public.official_timetables, pages)
+  loop
+    if not exists (
+      select 1 from storage.objects where bucket_id = 'official-timetables' and name = staged.image_path
+    ) then
+      raise exception 'A timetable image is missing.' using errcode = '22023';
+    end if;
+
+    select image_path into old_path from public.official_timetables
+      where (program, batch, semester, section) = (staged.program, staged.batch, staged.semester, staged.section);
+
+    insert into public.official_timetables (program, batch, semester, section, label, image_path, source_name, page_number)
+    values (staged.program, staged.batch, staged.semester, staged.section, staged.label, staged.image_path, staged.source_name, staged.page_number)
+    on conflict (program, batch, semester, section) do update set
+      label = excluded.label, image_path = excluded.image_path, source_name = excluded.source_name,
+      page_number = excluded.page_number, updated_at = now();
+
+    if old_path is not null and old_path <> staged.image_path then return next old_path; end if;
+  end loop;
+end;
+$$;
+
+revoke all on function public.publish_official_timetables(jsonb) from public, anon, authenticated;
+grant execute on function public.publish_official_timetables(jsonb) to authenticated;
+
+commit;

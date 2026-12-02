@@ -3,7 +3,7 @@ export type Weekday = typeof weekdays[number];
 export type DeadlineKind = "Assignment" | "Quiz" | "Exam" | "Other";
 
 export type ClassEntry = { id: string; title: string; day: Weekday; start: string; end: string; location: string; semesterKey?: string };
-export type Deadline = { id: string; title: string; kind: DeadlineKind; date: string; done: boolean; semesterKey?: string };
+export type Deadline = { id: string; title: string; kind: DeadlineKind; date: string; done: boolean; semesterKey?: string; reminders?: boolean };
 export type Planner = { classes: ClassEntry[]; deadlines: Deadline[] };
 
 export const emptyPlanner: Planner = { classes: [], deadlines: [] };

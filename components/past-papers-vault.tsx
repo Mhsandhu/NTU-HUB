@@ -479,10 +479,13 @@ export function PastPapersVault({
         </div>
       </section>
 
-      {resourceLikes?.error && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {resourceLikes.error}
-        </p>
+      {resourceLikes.error && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <p role="alert">{resourceLikes.error}</p>
+          <button type="button" onClick={resourceLikes.retry} className="font-semibold underline underline-offset-4">
+            Retry loading likes
+          </button>
+        </div>
       )}
 
       {downloadError && (
@@ -566,7 +569,7 @@ export function PastPapersVault({
                 <ResourceCard
                   key={`${account ?? ""}:${resource.id}`}
                   resource={resource}
-                  like={resourceLikes?.likes[resource.id]}
+                  like={resourceLikes.likes?.[resource.id]}
                   canComment={Boolean(account)}
                   saved={saved.includes(resource.id)}
                   onBookmark={account ? () => bookmarks.toggle(resource.id) : undefined}
