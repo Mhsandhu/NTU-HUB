@@ -14,6 +14,8 @@ export function AuthErrorNotice() {
         ? "Google verified your account, but NTU Hub could not finish the session. Check the Supabase callback allowlist and try again in the same browser."
         : reason === "configuration"
           ? "Google sign-in is not configured in this app yet. Check the Supabase environment settings."
+          : reason === "authorization"
+            ? "Google sign-in succeeded, but NTU Hub could not verify your admin access. Please try again or contact the Hub owner."
           : reason === "missing-code"
             ? "Google returned without a sign-in code. Restart sign-in and check the OAuth redirect settings."
             : "Sign-in could not be completed. Please try again or check the Google and Supabase OAuth settings.";

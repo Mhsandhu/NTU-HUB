@@ -489,8 +489,7 @@ as $$
   select resource.id, count(likes.user_id), coalesce(bool_or(likes.user_id = (select auth.uid())), false)
   from public.resources as resource
   left join public.resource_likes as likes on likes.resource_id = resource.id
-  where (select auth.uid()) is not null
-    and resource.status = 'approved'
+  where resource.status = 'approved'
     and cardinality(resource_ids) <= 1000
     and resource.id = any(resource_ids)
   group by resource.id;
@@ -527,4 +526,5 @@ $$;
 revoke all on function public.get_resource_likes(uuid[]) from public, anon, authenticated;
 revoke all on function public.set_resource_like(uuid, boolean) from public, anon, authenticated;
 grant execute on function public.get_resource_likes(uuid[]) to authenticated;
+grant execute on function public.get_resource_likes(uuid[]) to anon;
 grant execute on function public.set_resource_like(uuid, boolean) to authenticated;

@@ -14,23 +14,27 @@ function redirectToPath(path: string) {
   });
 }
 
-function getErrorRedirect(reason: string) {
+function getErrorRedirect(reason: string, requestedPath: string | null) {
   const query = new URLSearchParams({ authError: reason });
-  return redirectToPath(`/?${query.toString()}`);
+  const nextPath =
+    getSafeAdminNext(requestedPath) ?? getSafeStudentNext(requestedPath);
+  if (nextPath) query.set("next", nextPath);
+  return redirectToPath(`/sign-in?${query.toString()}`);
 }
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const providerError = request.nextUrl.searchParams.get("error");
+  const requestedPath = request.nextUrl.searchParams.get("next");
 
   if (providerError) {
-    return getErrorRedirect("provider");
+    return getErrorRedirect("provider", requestedPath);
   }
   if (!supabaseUrl || !supabaseAnonKey) {
-    return getErrorRedirect("configuration");
+    return getErrorRedirect("configuration", requestedPath);
   }
   if (!code) {
-    return getErrorRedirect("missing-code");
+    return getErrorRedirect("missing-code", requestedPath);
   }
 
   const cookieStore = await cookies();
@@ -51,14 +55,21 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     console.error("[auth/callback] Google session exchange failed:", error.message);
-    return getErrorRedirect("session");
+    return getErrorRedirect("session", requestedPath);
   }
 
-  const requestedPath = request.nextUrl.searchParams.get("next");
   const studentDestination = getSafeStudentNext(requestedPath);
   if (studentDestination) return redirectToPath(studentDestination);
 
-  const { data: isAdmin } = await supabase.rpc("is_hub_admin");
+  const { data: isAdmin, error: adminCheckError } =
+    await supabase.rpc("is_hub_admin");
+  if (adminCheckError) {
+    console.error(
+      "[auth/callback] Could not verify admin access:",
+      adminCheckError.message,
+    );
+    return getErrorRedirect("authorization", requestedPath);
+  }
   if (isAdmin === true) {
     const adminDestination =
       getSafeAdminNext(requestedPath) ?? "/admin";

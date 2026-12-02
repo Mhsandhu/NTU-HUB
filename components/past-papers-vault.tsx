@@ -151,7 +151,7 @@ function ResourceCard({
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-start gap-3 border-t border-slate-100 pt-3">
-        <ResourceLikeButton resourceId={resource.id} value={like} />
+        <ResourceLikeButton resourceId={resource.id} value={like} canLike={canComment} />
         <ResourceComments resourceId={resource.id} canPost={canComment} />
       </div>
       <div className="mt-3 flex flex-wrap items-start gap-3">
@@ -479,6 +479,12 @@ export function PastPapersVault({
         </div>
       </section>
 
+      {resourceLikes?.error && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {resourceLikes.error}
+        </p>
+      )}
+
       {downloadError && (
         <div
           className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
@@ -555,7 +561,6 @@ export function PastPapersVault({
           </div>
         ) : visibleResources.length ? (
           <>
-            {resourceLikes?.error && <p role="status" className="mb-3 text-sm text-amber-800">{resourceLikes.error}</p>}
             <div className={resourceLayout}>
               {visibleResources.map((resource) => (
                 <ResourceCard

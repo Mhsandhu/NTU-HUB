@@ -84,6 +84,7 @@ Har variable ke liye **Production** environment select karein. Agar variables ad
 - Vercel variables mein usi project ka URL aur anon key set karein.
 - SQL dobara run na karein agar aapka schema pehle se latest hai.
 - `supabase/migrations/` mein koi migration pending ho to sirf pending migration apply karein. Ek migration ko baar baar ya ghalat order mein run na karein.
+- Likes/comments ke liye `20261203000000_resource_interactions.sql` aur us ke baad `20261204000000_public_resource_like_counts.sql` production SQL Editor mein apply honi chahiye, agar yeh dono abhi tak apply nahi ki gayin.
 
 ### Agar naya Supabase project bana rahe hain
 
@@ -132,6 +133,10 @@ Admin access ke liye Vercel ka `NEXT_PUBLIC_HUB_ADMIN_EMAIL` aur Supabase ka `hu
 3. `HUB_APP_URL` ko deployed production URL par set karein.
 4. Vercel deployment redeploy karein.
 5. Production site se ek test submission/report karke admin inbox check karein. Email ke link par click karke dekhein ke woh production `/admin` par ja raha hai.
+
+Email review links ab Vercel ke production deployment URL se bhi ban sakte hain agar `HUB_APP_URL` set na ho. Custom domain ke liye `HUB_APP_URL` ko usi final domain par set karna behtar hai.
+
+PWA icon update ke baad phone se purani installed app remove karke website ko dobara install karein; mobile browsers purana icon cache kar sakte hain.
 
 ## 9. Production par poora test karein
 

@@ -23,8 +23,8 @@ export const metadata: Metadata = {
     "A student-first digital home for NTU study plans, GPA planning, and academic resources.",
   applicationName: "NTU Student Hub",
   icons: {
-    icon: "/ntu-mark.png",
-    apple: "/ntu-mark.png",
+    icon: "/icon-192.png",
+    apple: "/apple-touch-icon.png",
   },
   appleWebApp: {
     capable: true,

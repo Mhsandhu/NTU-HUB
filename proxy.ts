@@ -26,16 +26,24 @@ function getRequestOrigin(request: NextRequest) {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isSignInRoute = pathname === "/sign-in";
   const isPublicRoute =
     pathname === "/" ||
     pathname === "/quick-links" ||
     pathname === "/auth/callback" ||
     pathname === "/manifest.json";
 
-  if (isPublicRoute) return NextResponse.next();
+  if (isPublicRoute || (isSignInRoute && (!supabaseUrl || !supabaseAnonKey))) {
+    return NextResponse.next();
+  }
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    return NextResponse.redirect(new URL("/", getRequestOrigin(request)));
+    const destination = new URL("/sign-in", getRequestOrigin(request));
+    const next =
+      getSafeAdminNext(pathname + search) ??
+      getSafeStudentNext(pathname + search);
+    if (next) destination.searchParams.set("next", next);
+    return NextResponse.redirect(destination);
   }
 
   let response = NextResponse.next({ request });
@@ -63,7 +71,9 @@ export async function proxy(request: NextRequest) {
   const { data: claimsData } = await supabase.auth.getClaims();
 
   if (!claimsData?.claims) {
-    const destination = new URL("/", getRequestOrigin(request));
+    if (isSignInRoute) return response;
+
+    const destination = new URL("/sign-in", getRequestOrigin(request));
     const requestedPath = pathname + search;
     const next = getSafeAdminNext(requestedPath) ?? getSafeStudentNext(requestedPath);
     if (next) destination.searchParams.set("next", next);
@@ -78,6 +88,21 @@ export async function proxy(request: NextRequest) {
     }
 
     return redirectResponse;
+  }
+
+  if (isSignInRoute) {
+    const { data: adminAccess, error } = await supabase.rpc("is_hub_admin");
+    if (error) {
+      console.error("[proxy] Could not verify private admin access:", error.message);
+      return response;
+    }
+
+    const requestedPath = request.nextUrl.searchParams.get("next");
+    const destination =
+      adminAccess === true
+        ? getSafeAdminNext(requestedPath) ?? "/admin"
+        : getSafeStudentNext(requestedPath) ?? "/my-semester";
+    return NextResponse.redirect(new URL(destination, getRequestOrigin(request)));
   }
 
   if (isAdminRoute) {

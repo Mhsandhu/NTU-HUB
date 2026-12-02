@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { hubAdminEmail } from "@/lib/admin-access";
+import { getHubAppUrl } from "@/lib/hub-app-url";
 import { parseResourceReport } from "@/lib/resource-reports";
 import { fetchWithTimeout } from "@/lib/supabase-fetch";
 
@@ -85,8 +86,12 @@ async function emailOwner(report: {
   if (!key || !hubAdminEmail) return false;
 
   try {
-    const reviewUrl = new URL("/admin", process.env.HUB_APP_URL?.trim() || "http://localhost:3000");
-    if (!["https:", "http:"].includes(reviewUrl.protocol)) return false;
+    const appUrl = getHubAppUrl();
+    if (!appUrl) {
+      console.error("[resource-report] No valid HUB_APP_URL or Vercel deployment URL is configured.");
+      return false;
+    }
+    const reviewUrl = new URL("/admin", appUrl);
     reviewUrl.searchParams.set("resource", report.resourceId);
     const email = await fetch("https://api.resend.com/emails", {
       method: "POST",

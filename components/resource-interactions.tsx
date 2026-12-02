@@ -2,6 +2,7 @@
 
 import { Heart, MessageCircle } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
 export type ResourceLike = { resource_id: string; like_count: number; liked: boolean };
@@ -16,10 +17,10 @@ function interactionError(code?: string) {
 
 export function useResourceLikes(ids: string[], account: string | null | undefined) {
   const key = ids.join(",");
-  const [snapshot, setSnapshot] = useState<{ key: string; account: string; likes: Record<string, ResourceLike>; error: string }>();
+  const [snapshot, setSnapshot] = useState<{ key: string; account: string | null; likes: Record<string, ResourceLike>; error: string }>();
 
   useEffect(() => {
-    if (!account || !key || !supabase) return;
+    if (!key || !supabase) return;
     const client = supabase;
     let active = true;
     void (async () => {
@@ -28,28 +29,36 @@ export function useResourceLikes(ids: string[], account: string | null | undefin
         if (!active) return;
         const entries: ResourceLike[] = Array.isArray(data) ? data : [];
         setSnapshot({
-          key, account,
+          key, account: account ?? null,
           likes: Object.fromEntries(entries.map(like => [like.resource_id, like])),
           error: error ? interactionError(error.code) : "",
         });
       } catch {
-        if (active) setSnapshot({ key, account, likes: {}, error: interactionError() });
+        if (active) setSnapshot({ key, account: account ?? null, likes: {}, error: interactionError() });
       }
     })();
     return () => { active = false; };
   }, [key, account]);
 
-  return snapshot?.key === key && snapshot.account === account ? snapshot : undefined;
+  return snapshot?.key === key && snapshot.account === (account ?? null) ? snapshot : undefined;
 }
 
-export function ResourceLikeButton({ resourceId, value }: { resourceId: string; value?: ResourceLike }) {
+export function ResourceLikeButton({
+  resourceId,
+  value,
+  canLike,
+}: {
+  resourceId: string;
+  value?: ResourceLike;
+  canLike: boolean;
+}) {
   const [updated, setUpdated] = useState<ResourceLike>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const like = updated ?? value;
 
   async function toggle() {
-    if (!supabase || !like || busy) return;
+    if (!supabase || !canLike || !like || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -70,9 +79,9 @@ export function ResourceLikeButton({ resourceId, value }: { resourceId: string; 
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <button
         type="button"
-        disabled={!like || busy}
+        disabled={!like || !canLike || busy}
         aria-pressed={like?.liked ?? false}
-        aria-label={like ? `Like this resource. ${like.like_count} ${like.like_count === 1 ? "like" : "likes"}` : "Likes unavailable"}
+        aria-label={like ? `${canLike ? "Like this resource." : "Sign in to like this resource."} ${like.like_count} ${like.like_count === 1 ? "like" : "likes"}` : "Likes loading"}
         onClick={() => void toggle()}
         className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold disabled:opacity-55 ${
           like?.liked ? "border-rose-200 bg-rose-50 text-[#8f182a]" : "border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -81,6 +90,14 @@ export function ResourceLikeButton({ resourceId, value }: { resourceId: string; 
         <Heart size={16} fill={like?.liked ? "currentColor" : "none"} aria-hidden="true" />
         <span aria-live="polite">{like?.like_count ?? "—"}</span>
       </button>
+      {like && !canLike && (
+        <Link
+          href="/sign-in?next=%2Fpast-papers"
+          className="inline-flex min-h-9 items-center text-xs font-semibold text-[#8f182a] hover:underline"
+        >
+          Sign in to like
+        </Link>
+      )}
       {error && <span role="alert" className="text-xs text-rose-700">{error}</span>}
     </div>
   );
@@ -147,11 +164,19 @@ export function ResourceComments({ resourceId, canPost }: { resourceId: string; 
   return (
     <div className={open ? "w-full" : undefined}>
       <button type="button" aria-expanded={open} aria-controls={panelId}
-        onClick={() => { setOpen(!open); if (!open && !posting) void load(); }}
+        onClick={() => { setOpen(!open); if (!open && canPost && !posting) void load(); }}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
         <MessageCircle size={15} aria-hidden="true" /> Comments
       </button>
       <div id={panelId} hidden={!open} className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+        {!canPost && (
+          <p className="text-xs leading-5 text-slate-600">
+            <Link href="/sign-in?next=%2Fpast-papers" className="font-semibold text-[#8f182a] hover:underline">
+              Sign in with Google
+            </Link>{" "}
+            to read and post comments.
+          </p>
+        )}
         {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
         {loading && <p role="status" className="text-xs text-slate-600">Loading comments...</p>}
         {!loaded && error && <button type="button" className="text-xs font-semibold underline" onClick={() => void load()}>Try again</button>}

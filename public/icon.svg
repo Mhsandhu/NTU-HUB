@@ -1,16 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="background" x1="36" x2="472" y1="28" y2="484" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#378BFF"/>
-      <stop offset=".52" stop-color="#1559C9"/>
-      <stop offset="1" stop-color="#293A91"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="176" x2="340" y1="176" y2="326" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#B9F2FF"/>
-      <stop offset="1" stop-color="#66C8FF"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="124" fill="url(#background)"/>
-  <path d="M110 358V154l292 204V154" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="54"/>
-  <path d="m177 187 158 111" fill="none" stroke="url(#accent)" stroke-linecap="round" stroke-width="24"/>
+  <image href="/ntu-mark.png" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>
 </svg>

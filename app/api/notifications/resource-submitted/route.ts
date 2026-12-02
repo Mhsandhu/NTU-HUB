@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { hubAdminEmail } from "@/lib/admin-access";
+import { getHubAppUrl } from "@/lib/hub-app-url";
 import { fetchWithTimeout } from "@/lib/supabase-fetch";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -115,17 +116,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let appUrl: URL;
-  try {
-    appUrl = new URL(process.env.HUB_APP_URL?.trim() || "http://localhost:3000");
-    if (appUrl.protocol !== "http:" && appUrl.protocol !== "https:") {
-      throw new Error("HUB_APP_URL must use HTTP or HTTPS.");
-    }
-  } catch (error) {
-    console.error(
-      "[resource-notification] Invalid HUB_APP_URL:",
-      error instanceof Error ? error.message : "Invalid URL.",
-    );
+  const appUrl = getHubAppUrl();
+  if (!appUrl) {
+    console.error("[resource-notification] No valid HUB_APP_URL or Vercel deployment URL is configured.");
     return NextResponse.json(
       { sent: false, reason: "invalid-app-url" },
       { status: 500 },
