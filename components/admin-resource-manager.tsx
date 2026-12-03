@@ -96,6 +96,7 @@ export function AdminResourceManager({
   const [busyResourceId, setBusyResourceId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [pendingApprovalEmails, setPendingApprovalEmails] = useState<Set<string>>(() => new Set());
   const [previewResource, setPreviewResource] = useState<Resource | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [adminSection, setAdminSection] = useState<"submissions" | "plans" | "access" | "timetables">(
@@ -169,10 +170,10 @@ export function AdminResourceManager({
     let active = true;
     void (async () => {
       try {
-        const { data, error: queryError } = await supabase
-          .from("resources")
-          .select("*")
-          .order("created_at", { ascending: false });
+        const [{ data, error: queryError }, approvalEmails] = await Promise.all([
+          supabase.from("resources").select("*").order("created_at", { ascending: false }),
+          supabase.from("resource_approval_emails").select("resource_id").is("finished_at", null),
+        ]);
         if (!active) return;
         if (queryError) {
           setError(`Could not load submissions: ${queryError.message}`);
@@ -185,6 +186,7 @@ export function AdminResourceManager({
         } else {
           setResources(data ?? []);
         }
+        if (!approvalEmails.error) setPendingApprovalEmails(new Set(approvalEmails.data.map(row => row.resource_id)));
         setIsLoading(false);
       } catch (queryError) {
         if (!active) return;
@@ -252,12 +254,42 @@ export function AdminResourceManager({
   async function changeStatus(
     resource: Resource,
     nextStatus: ResourceStatus,
+    retryEmail = false,
   ) {
     if (!supabase || busyResourceId) return;
     setBusyResourceId(resource.id);
     setError("");
     setNotice("");
     try {
+      if (nextStatus === "approved") {
+        const response = await fetch("/api/notifications/resource-approved", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resourceId: resource.id, retry: retryEmail }),
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !isResource(result?.resource)) {
+          setError(result?.message || "Could not confirm the approval. Refresh and check the submission.");
+          return;
+        }
+        const approved = result.resource;
+        setResources(current => current.map(item => item.id === approved.id ? approved : item));
+        setPendingApprovalEmails(current => {
+          const updated = new Set(current);
+          if (result.notification === "pending") updated.add(approved.id);
+          else updated.delete(approved.id);
+          return updated;
+        });
+        if (result.notification === "pending") {
+          setNotice(`${approved.title} is published.`);
+          setError("The thank-you email is pending. Use Retry approval email to try again.");
+        } else {
+          const emailNotice = result.notification === "sent" ? " The thank-you email was sent." :
+            result.notification === "already-sent" ? " The thank-you email was already sent." : "";
+          setNotice(`${approved.title} is published.${emailNotice}`);
+        }
+        return;
+      }
       const { data, error: updateError } = await supabase
         .from("resources")
         .update({ status: nextStatus })
@@ -275,11 +307,7 @@ export function AdminResourceManager({
       setResources((current) =>
         current.map((item) => (item.id === data.id ? data : item)),
       );
-      setNotice(
-        nextStatus === "approved"
-          ? `${resource.title} approved. It is now visible in the public vault.`
-          : `${resource.title} moved to ${nextStatus}.`,
-      );
+      setNotice(`${resource.title} moved to ${nextStatus}.`);
     } catch (updateError) {
       setError(
         updateError instanceof Error
@@ -773,6 +801,14 @@ export function AdminResourceManager({
                         className="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
                       >
                         Unpublish
+                      </button>
+                    )}
+                    {resource.status === "approved" && resource.contributor_id && pendingApprovalEmails.has(resource.id) && (
+                      <button type="button" disabled={Boolean(busyResourceId)}
+                        onClick={() => void changeStatus(resource, "approved", true)}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                        <RefreshCw size={14} className={isBusy ? "animate-spin" : undefined} aria-hidden="true" />
+                        Retry approval email
                       </button>
                     )}
                     <button

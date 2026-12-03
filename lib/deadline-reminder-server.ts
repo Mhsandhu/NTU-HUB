@@ -1,15 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
-import { fetchWithTimeout } from "@/lib/supabase-fetch";
-
-export function createReminderDatabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: { fetch: fetchWithTimeout },
-  });
-}
+export { createServiceDatabase as createReminderDatabase } from "@/lib/supabase-service";
 
 export function getVapidDetails() {
   const subject = process.env.VAPID_SUBJECT?.trim();

@@ -177,3 +177,7 @@ On an existing Supabase project, run [the timetable migration](./supabase/migrat
 In **Admin → Timetables**, upload the class-wise PDF and verify its page assignments. Select **Publish selected pages** to convert the pages to images and publish them. Publishing a page for the same department, batch, semester and section replaces its previous image. The published list supports deleting individual pages or all remaining pages from one upload.
 
 In **My Semester**, choose a department, batch and section. NTU Hub remembers the selection for that account in the current browser or installed app. Tap the image to zoom and scroll.
+
+## Resource approval emails
+
+Apply [the approval email migration](./supabase/migrations/20261207000000_resource_approval_emails.sql) in SQL Editor for an existing Supabase project. Deploy with `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL` from a verified sending domain, and the live `HUB_APP_URL`. Approving a resource in the admin workspace sends a thank-you email to the contributor’s verified sign-in address. If delivery fails, use **Retry approval email** on the published resource.

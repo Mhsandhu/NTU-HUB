@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { hubAdminEmail } from "@/lib/admin-access";
 import { getHubAppUrl } from "@/lib/hub-app-url";
+import { escapeHtml, isUuid } from "@/lib/notification-format";
 import { fetchWithTimeout } from "@/lib/supabase-fetch";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -11,28 +12,6 @@ const resendApiKey = process.env.RESEND_API_KEY?.trim();
 const resendFromEmail =
   process.env.RESEND_FROM_EMAIL?.trim() ||
   "NTU Student Hub <onboarding@resend.dev>";
-
-function isUuid(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      value,
-    )
-  );
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character] ?? character;
-  });
-}
 
 export async function POST(request: Request) {
   if (!supabaseUrl || !supabaseAnonKey || !hubAdminEmail) {
